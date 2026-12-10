@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: 'Telecom NOC Dashboards'
+    orgId: 1
+    folder: 'Telecom OSS/BSS'
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

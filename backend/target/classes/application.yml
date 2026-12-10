@@ -1,0 +1,105 @@
+﻿server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: oss-bss-telecom-backend
+  profiles:
+    active: dev
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+# ------------------------------------------------------------------------------
+# Telecom Prototype Integration Configurations
+# ------------------------------------------------------------------------------
+telecom:
+  orchestration:
+    # Options: 'simulated' (built-in ONAP state machine) or 'real' (ONAP SO REST API)
+    mode: simulated
+    onap:
+      base-url: http://localhost:8088/onap/so/infra/serviceInstantiation/v7
+      timeout-ms: 5000
+  monitoring:
+    # Options: 'simulated' (built-in network poller) or 'opennms' (OpenNMS REST API)
+    mode: simulated
+    opennms:
+      base-url: http://localhost:8980/opennms/rest
+      username: admin
+      password: admin
+      poll-interval-ms: 10000
+  kafka:
+    # Automatically falls back to in-memory event bus if Kafka broker is not running
+    enabled: false
+    bootstrap-servers: localhost:9092
+    topics:
+      device-events: telecom-device-events
+      alarms: telecom-device-alarms
+      service-orders: telecom-service-orders
+
+# ------------------------------------------------------------------------------
+# Observability & Metrics (Prometheus / Grafana)
+# ------------------------------------------------------------------------------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: telecom-oss-bss
+
+---
+# ------------------------------------------------------------------------------
+# Profile: DEV (Default zero-config in-memory mode)
+# ------------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:telecom_oss_bss;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MySQL
+    driverClassName: org.h2.Driver
+    username: sa
+    password: 
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+---
+# ------------------------------------------------------------------------------
+# Profile: MYSQL (College Demo / Production MySQL mode)
+# ------------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: mysql
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:telecom_oss_bss}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false
